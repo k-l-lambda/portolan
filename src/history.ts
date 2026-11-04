@@ -107,7 +107,8 @@ export function parseBlame(out: string): { lines: { sha: string; time: number }[
 export class HistoryTracker {
   private repoOf = new Map<string, Promise<string | null>>();
   private heads = new Map<string, string | null>();
-  private cache = new Map<string, { key: string; value: FileHistory }>();
+  /** Per file: the last history and its key, and the last real blame with the text it was run on. */
+  private cache = new Map<string, { key: string; value: FileHistory; blamed?: { key: string; head: string | null; lines: string[]; value: FileHistory } }>();
   private revCache = new Map<string, {
     head: string; limit: number;
     value: Promise<{ revisions: Revision[]; hasOlder: boolean }>;
@@ -151,7 +152,11 @@ export class HistoryTracker {
     }
   }
 
-  async file(abs: string, version: string): Promise<FileHistory> {
+  /**
+   * The file's line times. `source`, the text `version` was read from, lets an edit that only
+   * changed attributes (a star, a timing) skip blame (seconds on a long file): see `sameButAttrs`.
+   */
+  async file(abs: string, version: string, source?: string): Promise<FileHistory> {
     const mtime = Math.floor(statSync(abs).mtimeMs / 1000);
     const repo = await this.repo(dirname(abs));
     const head = repo ? await this.head(repo) : null;
@@ -159,8 +164,18 @@ export class HistoryTracker {
     const hit = this.cache.get(abs);
     if (hit?.key === key) return hit.value;
 
+    const lines = source === undefined ? null : splitLines(source);
+    const blamed = hit?.blamed;
+    if (lines && blamed && blamed.head === head && blamed.value.tracked) {
+      const changed = sameButAttrs(blamed.lines, lines);
+      if (changed) {
+        const value = withLocal(blamed.value, changed, mtime);
+        this.cache.set(abs, { key, value, blamed });
+        return value;
+      }
+    }
     const value = await this.compute(abs, repo, head, mtime);
-    this.cache.set(abs, { key, value });
+    this.cache.set(abs, { key, value, blamed: lines ? { key, head, lines, value } : undefined });
     return value;
   }
 
@@ -254,6 +269,60 @@ export class HistoryTracker {
       commits: blame.commits,
     };
   }
+}
+
+/** A file's lines as blame numbers them: a final newline ends the last line, it does not start one. */
+function splitLines(source: string): string[] {
+  const lines = source.replace(/\r\n?/g, "\n").split("\n");
+  if (lines.length > 1 && lines.at(-1) === "") lines.pop();
+  return lines;
+}
+
+/** A line without a trailing `^id` and, before it, a trailing `{…}` (a node line's attributes). */
+function withoutAttrs(line: string): string {
+  let rest = line.trimEnd().replace(/(^|\s)\^[a-z0-9_][a-z0-9-]*$/, "").trimEnd();
+  if (rest.endsWith("}")) {
+    let depth = 0;
+    for (let i = rest.length - 1; i >= 0; i--) {
+      if (i > 0 && rest[i - 1] === "\\") continue;
+      if (rest[i] === "}") depth++;
+      else if (rest[i] === "{" && --depth === 0) {
+        if (i === 0 || /\s/.test(rest[i - 1]!)) rest = rest.slice(0, i).trimEnd();
+        break;
+      }
+    }
+  }
+  return rest;
+}
+
+/**
+ * When `now` is `blamed` with only attributes changed on some lines (same lines in the same order,
+ * each equal or equal once its `{…}` and `^id` are set aside), the numbers of the changed lines
+ * (0-based); otherwise null. Any other edit (a new line, a title, a status) gets a real blame.
+ */
+export function sameButAttrs(blamed: string[], now: string[]): number[] | null {
+  if (blamed.length !== now.length) return null;
+  const changed: number[] = [];
+  for (let i = 0; i < now.length; i++) {
+    if (blamed[i] === now[i]) continue;
+    if (withoutAttrs(blamed[i]!) !== withoutAttrs(now[i]!)) return null;
+    changed.push(i);
+  }
+  return changed;
+}
+
+/**
+ * The history blame would give after an in-place edit of `changed` lines: those lines become
+ * uncommitted (lines that blame already called uncommitted stay so), and every uncommitted line is
+ * dated by the new mtime, as blame dates them. `changed` is measured against the text blame ran
+ * on, so undoing a star there leaves no change and the line is the commit's again. Not exact: a
+ * line already uncommitted at that blame, edited back to its committed text, stays uncommitted
+ * until the next real blame (a commit, any other edit, a restart).
+ */
+function withLocal(h: FileHistory, changed: number[], mtime: number): FileHistory {
+  const local = new Set(changed);
+  const lines = h.lines.map((l, i): LineTime => (local.has(i) || l.source === "local" ? { time: mtime, source: "local", sha: null } : l));
+  return { ...h, mtime, lines, dirtyLines: lines.filter((l) => l.source === "local").length };
 }
 
 /**

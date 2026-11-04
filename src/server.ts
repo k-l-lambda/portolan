@@ -261,7 +261,7 @@ export function createRhumbServer(options: ServerOptions): Server {
       const diagnostics = [...doc.diagnostics, ...derived.diagnostics, ...anchors].sort((a, b) => a.line - b.line);
       const dateOf = (a: Anchor) => headingDate(resolveAnchor(a, ctx), readLinked);
       // `dates: links`: items and the history rail are dated by links only, and git is not read.
-      const h = doc.dates === "links" ? null : await history.file(abs, version);
+      const h = doc.dates === "links" ? null : await history.file(abs, version, source);
       const freshness = {
         dates: doc.dates,
         repo: h?.repo ?? null, head: h?.head ?? null, tracked: h?.tracked ?? false,
@@ -279,7 +279,7 @@ export function createRhumbServer(options: ServerOptions): Server {
       const { source, version, doc } = load(abs);
       const ctx = contextFor(abs, doc, readLinked);
       const dateOf = (a: Anchor) => headingDate(resolveAnchor(a, ctx), readLinked);
-      const h = doc.dates === "links" ? null : await history.file(abs, version);
+      const h = doc.dates === "links" ? null : await history.file(abs, version, source);
       return send(res, 200, { version, timeline: await timelineFor(abs, doc, source, h, dateOf, pointsOf(url)) });
     }
 

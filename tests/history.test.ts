@@ -3,8 +3,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { contextFor, createRhumbServer, dateIn, gitTimeline, headingDate, HistoryTracker, linkDate, linkTimeline, LONG_AGO, nodeTimes, parse, pointDiff, resolveAnchor, unifiedDiff, versionOf } from "../src/index.ts";
+import { sameButAttrs } from "../src/history.ts";
 import { parseUnified } from "../web/src/diffView.ts";
 import { absoluteTime, freshness, isoTime, relativeTime, shortAgo, shortDaysAgo } from "../web/src/time.ts";
 import { pointTitle, railLabels } from "../web/src/timelineLabels.ts";
@@ -30,6 +31,52 @@ function commit(dir: string, message: string, time: number) {
 describe("HistoryTracker", () => {
   let dir: string;
   afterEach(() => { if (dir) rmSync(dir, { recursive: true, force: true }); });
+
+  it("skips blame when an edit only changed attributes, and dates those lines as local", async () => {
+    dir = repo();
+    const file = join(dir, "plan.rhumb");
+    const v0 = "- [ ] A ^a\n- [ ] B {owner: x} ^b\n- [ ] C ^c\n";
+    writeFileSync(file, v0);
+    commit(dir, "first", T1);
+    const tracker = new HistoryTracker();
+    const blame = vi.spyOn(tracker as unknown as { compute: () => unknown }, "compute");
+    await tracker.file(file, versionOf(v0), v0);
+    expect(blame).toHaveBeenCalledTimes(1);
+
+    // Star A, then also give B a second attribute: no blame, and only those lines are local.
+    const v1 = "- [ ] A {star: true} ^a\n- [ ] B {owner: x} ^b\n- [ ] C ^c\n";
+    writeFileSync(file, v1);
+    utimesSync(file, T2, T2);
+    let h = await tracker.file(file, versionOf(v1), v1);
+    expect(blame).toHaveBeenCalledTimes(1);
+    expect(h.lines.map((l) => [l.source, l.time])).toEqual([["local", T2], ["commit", T1], ["commit", T1]]);
+    expect(h.dirtyLines).toBe(1);
+    const v2 = "- [ ] A {star: true} ^a\n- [ ] B {owner: x, star: true} ^b\n- [ ] C ^c\n";
+    writeFileSync(file, v2);
+    utimesSync(file, T2 + 60, T2 + 60);
+    h = await tracker.file(file, versionOf(v2), v2);
+    expect(blame).toHaveBeenCalledTimes(1);
+    expect(h.lines.map((l) => [l.source, l.time])).toEqual([["local", T2 + 60], ["local", T2 + 60], ["commit", T1]]);
+    expect(h.dirtyLines).toBe(2);
+
+    // A status change is not an attribute: blame runs, and agrees with what was kept.
+    const v3 = "- [x] A {star: true} ^a\n- [ ] B {owner: x, star: true} ^b\n- [ ] C ^c\n";
+    writeFileSync(file, v3);
+    utimesSync(file, T2 + 120, T2 + 120);
+    h = await tracker.file(file, versionOf(v3), v3);
+    expect(blame).toHaveBeenCalledTimes(2);
+    expect(h.lines.map((l) => l.source)).toEqual(["local", "local", "commit"]);
+  });
+
+  it("tells an attribute-only edit from any other", () => {
+    expect(sameButAttrs(["- [ ] A ^a", "x"], ["- [ ] A {star: true} ^a", "x"])).toEqual([0]);
+    expect(sameButAttrs(["- [ ] A {due: 2026-01-01, tags: [a, {b: 1}]} ^a"], ["- [ ] A ^a"])).toEqual([0]);
+    expect(sameButAttrs(["- [ ] A ^a"], ["- [x] A ^a"])).toBeNull(); // status
+    expect(sameButAttrs(["- [ ] A ^a"], ["- [ ] A2 ^a"])).toBeNull(); // title
+    expect(sameButAttrs(["- [ ] A ^a"], ["- [ ] A ^b"])).toEqual([0]); // the ID is set aside with the attributes
+    expect(sameButAttrs(["a", "b"], ["a", "b", "c"])).toBeNull(); // a new line
+    expect(sameButAttrs(["a"], ["a"])).toEqual([]);
+  });
 
   it("dates committed lines by blame and changed lines by file mtime", async () => {
     dir = repo();
