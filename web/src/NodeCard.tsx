@@ -43,6 +43,8 @@ export interface CardData extends Record<string, unknown> {
   kindLetters: string | undefined;
   /** Time of a doing item against its estimate, refreshed with the view's clock. */
   timing: Timing | null;
+  /** The star's new state while the edit that sets it is on its way; it blinks meanwhile. */
+  starPending?: boolean;
   onStatus: (node: RhumbNode, status: Status) => void;
   onToggle: (node: RhumbNode) => void;
   onStar: (node: RhumbNode) => void;
@@ -52,10 +54,11 @@ export interface CardData extends Record<string, unknown> {
 export type CardNode = Node<CardData, "card" | "fill">;
 
 export const NodeCard = memo(function NodeCard({ data }: NodeProps<CardNode>) {
-  const { node, parentId, state, fresh, updatedText, hidden, container, selected, collapsed, starsInside, kindLetters, timing, onStatus, onToggle, onStar } = data;
+  const { node, parentId, state, fresh, updatedText, hidden, container, selected, collapsed, starsInside, kindLetters, timing, starPending, onStatus, onToggle, onStar } = data;
   const status = node.status ?? "todo";
   const title = plainTitle(node.title) || "(untitled)";
-  const isStar = starred(node);
+  const pending = starPending !== undefined;
+  const isStar = starPending ?? starred(node);
   // A task is the default kind, so it carries no mark.
   const kind = nodeKind(node);
   const claims = claimMarks(node);
@@ -86,10 +89,11 @@ export const NodeCard = memo(function NodeCard({ data }: NodeProps<CardNode>) {
         </span>
         <button
           type="button"
-          className={`star-toggle nodrag${isStar ? " on" : ""}`}
-          aria-pressed={isStar}
+          className={`star-toggle nodrag${isStar ? " on" : ""}${pending ? " pending" : ""}`}
+          aria-pressed={isStar} aria-busy={pending || undefined}
           aria-label={isStar ? `Unstar ${title}` : `Star ${title}`}
-          title={READ_ONLY ? (isStar ? "Starred" : "Not starred") : node.id ? (isStar ? "Unstar (s)" : "Star (s)") : "Needs an ID to be starred"}
+          title={READ_ONLY ? (isStar ? "Starred" : "Not starred") : pending ? (isStar ? "Starring…" : "Unstarring…")
+            : node.id ? (isStar ? "Unstar (s)" : "Star (s)") : "Needs an ID to be starred"}
           disabled={!node.id || READ_ONLY}
           onClick={(e) => (e.stopPropagation(), onStar(node))}
         >

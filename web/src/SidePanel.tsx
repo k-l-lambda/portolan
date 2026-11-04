@@ -22,6 +22,8 @@ interface Props {
   /** Frame what a diagnostic's line is about, as clicking a history point frames its nodes. */
   onFocusLine?: (line: number) => void;
   onStar: (node: RhumbNode) => void;
+  /** The node's star state while an edit to it is pending (see the card's). */
+  starPending?: boolean;
   /** Doing items with timing, most urgent first (shown with Diagnostics). */
   timed?: TimedItem[];
   /** Blocked items with what blocks them, in map order (shown with Diagnostics). */
@@ -32,7 +34,7 @@ interface Props {
   onGoTo?: (key: string) => void;
 }
 
-export function SidePanel({ file, node, state, diagnostics, freshness, now, onSelectLine, onFocusLine, onStar, timed = [], blocked = [], onGoTo, onHoverItem }: Props) {
+export function SidePanel({ file, node, state, diagnostics, freshness, now, onSelectLine, onFocusLine, onStar, starPending, timed = [], blocked = [], onGoTo, onHoverItem }: Props) {
   const focus = onFocusLine ?? onSelectLine;
   if (!node) {
     const lineOf = (key: string) => timed.find((t) => t.key === key)?.line ?? blocked.find((b) => b.key === key)?.line;
@@ -46,12 +48,17 @@ export function SidePanel({ file, node, state, diagnostics, freshness, now, onSe
     <aside className="panel" aria-label="Node details">
       <div className="panel-head">
         <p className={`status-pill status-${node.status ?? "todo"}`}>{node.status ?? "unknown"}</p>
-        <button type="button" className={`star-toggle panel-star${starred(node) ? " on" : ""}`}
-          aria-pressed={starred(node)} disabled={!node.id || READ_ONLY}
-          title={node.id ? "Star or unstar (s)" : "Needs an ID to be starred"}
-          onClick={() => onStar(node)}>
-          <StarIcon filled={starred(node)} /> {starred(node) ? "Starred" : "Star"}
-        </button>
+        {(() => {
+          const on = starPending ?? starred(node), pending = starPending !== undefined;
+          return (
+            <button type="button" className={`star-toggle panel-star${on ? " on" : ""}${pending ? " pending" : ""}`}
+              aria-pressed={on} aria-busy={pending || undefined} disabled={!node.id || READ_ONLY}
+              title={pending ? "Saving…" : node.id ? "Star or unstar (s)" : "Needs an ID to be starred"}
+              onClick={() => onStar(node)}>
+              <StarIcon filled={on} /> {on ? "Starred" : "Star"}
+            </button>
+          );
+        })()}
       </div>
       <h2 className="panel-title" dangerouslySetInnerHTML={{ __html: renderMarkdown(node.title, true) }} />
       <p className="muted">

@@ -159,7 +159,11 @@ function DocViewInner({ file, focus }: { file: string; focus: string | null }) {
     setMoreLoading(false);
     load();
     return onServerEvents({
-      change: (e) => e.file === file && load(true),
+      change: (e) => {
+        if (e.file !== file) return;
+        if (e.version !== undefined && e.version === wrote.current) return void (wrote.current = null);
+        load(true);
+      },
       files: () => load(true),
       history: () => load(true),
       reconnect: () => load(true),
@@ -229,27 +233,61 @@ function DocViewInner({ file, focus }: { file: string; focus: string | null }) {
     return out;
   }, [defaults, overrides]);
 
-  const runEdit = useCallback(async (op: EditOp) => {
-    if (!data) return;
+  /**
+   * The version this tab's last edit wrote. The server's watcher then reports that version as a
+   * change; the reload after the edit is already fetching it, and a second one would replace it and
+   * take as long again (seconds on a large map), so that report is not reloaded.
+   */
+  const wrote = useRef<string | null>(null);
+  /** Sends one edit and reloads; true when the server took it. */
+  const runEdit = useCallback(async (op: EditOp): Promise<boolean> => {
+    if (!data) return false;
+    let ok = true;
     try {
-      await api.edit(file, data.version, op);
+      wrote.current = (await api.edit(file, data.version, op)).version;
       setNotice(null);
     } catch (e) {
+      ok = false;
       setNotice(e instanceof ApiError && e.status === 409
         ? "The file changed on disk; reloaded the latest version. Try again."
         : `Edit failed: ${(e as Error).message}`);
     }
     load();
+    return ok;
   }, [data, file, load]);
 
   const onStatus = useCallback((node: RhumbNode, status: Status) => {
     if (node.id) runEdit({ op: "set-status", id: node.id, status });
   }, [runEdit]);
 
-  // Starring writes `{star: true}` into the shared map; unstarring removes the key.
+  // Starring writes `{star: true}` into the shared map; unstarring removes the key. The map is
+  // written at once, but the reload that shows it takes seconds on a large map (blame of the
+  // changed file, anchor checks), so the star shows its new state at once and blinks until the
+  // map read back from the server has moved past the version it was edited against. A failed edit
+  // drops it back. A second click on a pending star waits for the first.
+  const [pendingStars, setPendingStars] = useState<Map<string, { on: boolean; from: string }>>(new Map());
   const onStar = useCallback((node: RhumbNode) => {
-    if (node.id) runEdit({ op: "set-attr", id: node.id, key: "star", value: starred(node) ? null : true });
-  }, [runEdit]);
+    const id = node.id;
+    if (!id || !data || pendingStars.has(id)) return;
+    const on = !starred(node);
+    setPendingStars((prev) => new Map(prev).set(id, { on, from: data.version }));
+    runEdit({ op: "set-attr", id, key: "star", value: on ? true : null }).then((ok) => {
+      if (!ok) setPendingStars((prev) => { const next = new Map(prev); next.delete(id); return next; });
+    });
+  }, [runEdit, data, pendingStars]);
+  useEffect(() => {
+    if (!data) return;
+    setPendingStars((prev) => {
+      const done = [...prev].filter(([, p]) => p.from !== data.version);
+      if (done.length === 0) return prev;
+      const next = new Map(prev);
+      for (const [id] of done) next.delete(id);
+      return next;
+    });
+  }, [data]);
+  useEffect(() => setPendingStars(new Map()), [file]);
+  /** Whether a node's star is shown on: its pending state, else the map's. */
+  const pendingStar = useCallback((node: RhumbNode) => (node.id ? pendingStars.get(node.id)?.on : undefined), [pendingStars]);
 
   /** The node just folded or unfolded, so the view can keep it in place once the layout lands. */
   const toggled = useRef<string | null>(null);
@@ -664,7 +702,9 @@ function DocViewInner({ file, focus }: { file: string; focus: string | null }) {
     const times = new Map(data.freshness.nodes.map((t) => [t.line, t]));
     // Containers first and deeper boxes later, so children draw on top of their container.
     const boxes = [...layout.boxes].sort((a, b) => a.depth - b.depth);
-    const nodes: CardNode[] = boxes.map((b) => ({
+    // A card shows the map as it is now: the layout runs asynchronously and keeps the nodes it was
+    // made from, so after an edit (a star, a status) its copy is a version behind until it lands.
+    const nodes: CardNode[] = boxes.map((b) => { const n = all.get(b.key) ?? b.node; return ({
       id: b.key,
       type: "card",
       // In 3D the node is the bounding box of the card's panel, and the card inside it is laid out at
@@ -698,19 +738,20 @@ function DocViewInner({ file, focus }: { file: string; focus: string | null }) {
       zIndex: scene ? 2000 + (rank.get(b.key) ?? 0) : b.container ? 150 + b.depth : 200 + b.depth,
       draggable: false,
       data: {
-        node: b.node, parentId: parents.get(b.key)?.id ?? null, state: states.get(b.node.line), hidden: b.hidden,
+        node: n, parentId: parents.get(b.key)?.id ?? null, state: states.get(n.line), hidden: b.hidden,
         // A group is a transparent frame, in 3D as in the flat view: its children stand at their own
         // moments, in front of or behind its plane, and show through it.
         container: b.container,
-        ...cardTime(times.get(b.node.line), now),
+        ...cardTime(times.get(n.line), now),
         selected: b.key === selected, collapsed: collapsed.has(b.key), starsInside: stars.get(b.key) ?? 0,
-        kindLetters: letters.get(nodeKind(b.node) ?? ""),
+        kindLetters: letters.get(nodeKind(n) ?? ""),
         // Work in progress shows its running time, a finished run its actual time, and a todo an
         // estimate; anything else keeps the attributes as a record (side panel).
-        timing: (() => { const t = timingOf(b.node, now); return timerState(t, b.node.status) ? t : null; })(),
+        timing: (() => { const t = timingOf(n, now); return timerState(t, n.status) ? t : null; })(),
+        starPending: pendingStar(n),
         onStatus, onToggle, onStar,
       },
-    }));
+    }); });
     // The flat view's frames are two layers: a fill below the lines and the frame above them. In 3D
     // the fill fades out as the camera turns — an opaque sheet would hide the cards behind it — so
     // the move starts from the flat view exactly and ends with frames that are borders only.
@@ -748,7 +789,7 @@ function DocViewInner({ file, focus }: { file: string; focus: string | null }) {
       };
     });
     return { nodes, edges };
-  }, [data, layout, collapsed, parents, selected, now, stars, letters, onStatus, onToggle, onStar, scene]);
+  }, [data, layout, all, collapsed, parents, selected, now, stars, letters, onStatus, onToggle, onStar, pendingStar, scene]);
 
   useEffect(() => {
     if (!pendingCenter || !layout) return;
@@ -1129,6 +1170,7 @@ function DocViewInner({ file, focus }: { file: string; focus: string | null }) {
           state={node ? data.derived.find((s) => s.line === node.line) : undefined}
           diagnostics={data.doc.diagnostics}
           onStar={onStar}
+          starPending={node ? pendingStar(node) : undefined}
           timed={timed}
           blocked={blocked}
           onHoverItem={setListHover}

@@ -295,6 +295,10 @@ a { color: var(--accent); }
 .star-toggle:hover, .star-toggle:focus-visible { opacity: 1; color: var(--star); }
 .star-toggle.on { opacity: 1; color: var(--star); }
 .star-toggle:disabled { cursor: default; opacity: 0.2; }
+/* A star whose edit is on its way shows its new state and blinks until the map comes back with it. */
+.star-toggle.pending { color: var(--star); cursor: progress; animation: star-pending 0.9s ease-in-out infinite; }
+@keyframes star-pending { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .star-toggle.pending { animation: none; opacity: 0.6; } }
 .star-icon { display: block; flex: none; }
 .badge-star { display: inline-flex; align-items: center; gap: 2px; color: var(--star); }
 .panel-head { display: flex; align-items: center; justify-content: space-between; }
