@@ -10,7 +10,7 @@ import { ConnectionStatus } from "./ConnectionStatus.tsx";
 import { WarningNotice } from "./WarningNotice.tsx";
 import { DepthFloor, FlatMiniMap, HoverTitle, type FloorMark } from "./DepthLayer.tsx";
 import { OffscreenEnds, type LineEnd } from "./OffscreenEnds.tsx";
-import { blendPose, DEFAULT_ANGLES, depthScene, ease, flatPose, nodeRibbon, orbitAngles, projectPath, targetPose, type Angles, type Pose } from "./depth.ts";
+import { blendPose, DEFAULT_ANGLES, depthScene, depthTime, ease, flatPose, nodeRibbon, orbitAngles, projectPath, targetPose, type Angles, type Pose } from "./depth.ts";
 import { layoutElk, type Box, type ElkResult } from "./elkLayout.ts";
 import { defaultCollapsed, fitZoom, followToggle, kindLetters, nodeKey, nodesForLine, plainTitle, shortId, starred, starredInside, unfoldStarted } from "./layout.ts";
 import { FrameFill, NodeCard, StarIcon, type CardNode } from "./NodeCard.tsx";
@@ -475,10 +475,13 @@ function DocViewInner({ file, focus }: { file: string; focus: string | null }) {
   // A node's own time, the one the depth axis measures from: the same source the cards use for
   // freshness, so a map dated by links (`dates: links`) is laid out by those dates instead of git.
   const nodeTimes = useMemo(() => new Map((data?.freshness.nodes ?? []).map((t) => [t.line, t.time])), [data]);
+  // In 3D a card stands at its own time, but finished work no later than its finish (depthTime).
   const timeOf = useCallback((key: string) => {
     const box = layout?.boxes.find((b) => b.key === key);
-    return box ? nodeTimes.get(box.node.line) : undefined;
-  }, [layout, nodeTimes]);
+    if (!box) return undefined;
+    const node = all.get(key) ?? box.node;
+    return depthTime(node, nodeTimes.get(node.line), now);
+  }, [layout, all, nodeTimes, now]);
 
   const isGroup = useCallback((key: string) => layout?.boxes.find((b) => b.key === key)?.container ?? false, [layout]);
   const ribbonOf = useCallback((key: string) => {
@@ -1141,7 +1144,7 @@ function DocViewInner({ file, focus }: { file: string; focus: string | null }) {
               const panel = scene.panels.get(hover.id);
               const box = layout?.boxes.find((b) => b.key === hover.id);
               if (!panel || !box) return null;
-              const t = nodeTimes.get(box.node.line);
+              const t = timeOf(hover.id);
               const sub = [box.node.id ? shortId(box.node.id, null, 24) : "", t !== undefined ? absoluteTime(t) : ""].filter(Boolean).join(" · ");
               // Pointed at on the floor, the title shows there; pointed at in a list, over the panel.
               return <HoverTitle panel={panel} title={plainTitle(box.node.title)} sub={sub} at={hover.floor && pointer ? floorAt ?? undefined : undefined} />;

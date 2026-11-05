@@ -562,6 +562,17 @@ export function innerRun(node: Pick<RhumbNode, "children">, now: number): { from
  * it does have is kept, and only the missing end is read from inside. Folded only: an unfolded
  * group's children are drawn with their own bars, and a bar for the group would repeat them.
  */
+/**
+ * The moment an item's panel stands at: its own time (when its line last changed), but for work
+ * with a start and a finish no later than the finish, so a note or a star added after the work was
+ * done does not carry it past its end. A doing item's `finished` is ignored, as everywhere (I005).
+ */
+export function depthTime(node: Pick<RhumbNode, "attrs" | "status">, own: number | undefined, now: number): number | undefined {
+  if (own === undefined) return undefined;
+  const t = timingOf(node, now);
+  return t?.closed ? Math.min(own, t.finished!) : own;
+}
+
 export function nodeRibbon(node: RhumbNode, folded: boolean, own: number, now: number): Ribbon | null {
   const timing = timingOf(node, now);
   const r = ribbonFor(timing, node.status, own, now);

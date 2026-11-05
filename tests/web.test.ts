@@ -8,7 +8,7 @@ import { createRhumbServer, parse } from "../src/index.ts";
 import { timingOf } from "../src/timing.ts";
 import { claimMarks, defaultCollapsed, fitZoom, followToggle, kindLetters, nodeKey, nodesForLine, plainTitle, shortId, starredInside, unfoldStarted } from "../web/src/layout.ts";
 import {
-  applyMatrix, axisTicks, axisU, AZIMUTH, blendPose, depthScene, ease, fitFocus, flatPose, focusNodes, panelAt, PITCH, projectPath, projectPoint,
+  applyMatrix, axisTicks, axisU, AZIMUTH, blendPose, depthScene, depthTime, ease, fitFocus, flatPose, focusNodes, panelAt, PITCH, projectPath, projectPoint,
   innerRun, linearU, nodeRibbon, orbitAngles, DEFAULT_ANGLES, ribbonFor, rulerLine, rulerTicks, SIGHT, targetPose, viewOf, yearLabel,
 } from "../web/src/depth.ts";
 import { searchNodes } from "../web/src/search.ts";
@@ -610,6 +610,27 @@ describe("the 3D time-depth view", () => {
       const f = fitFocus([...recent, NOW - 1e5 * YEAR])!;
       expect(f.span).toBeLessThan(30 * DAY);
       expect(f.to - f.span).toBeLessThanOrEqual(NOW - 15 * DAY);
+    });
+  });
+
+  describe("a card's moment", () => {
+    const item = (line: string) => parse(`${line}\n`).nodes[0]!;
+    const NOW = Date.UTC(2026, 9, 20) / 1000;
+    const fin = Date.UTC(2026, 9, 10, 15) / 1000;
+
+    it("is no later than the finish of work with a start and a finish", () => {
+      const done = item("- [x] Port {started: 2026-10-10T09:00Z, finished: 2026-10-10T15:00Z} ^p");
+      expect(depthTime(done, fin + 5 * 86_400, NOW)).toBe(fin); // a note added five days later
+      expect(depthTime(done, fin - 3_600, NOW)).toBe(fin - 3_600); // last changed before the finish
+      expect(depthTime(done, undefined, NOW)).toBeUndefined();
+    });
+
+    it("keeps its own time without both ends, or while the work is doing", () => {
+      expect(depthTime(item("- [x] Port {finished: 2026-10-10T15:00Z} ^p"), fin + 86_400, NOW)).toBe(fin + 86_400);
+      expect(depthTime(item("- [x] Port {started: 2026-10-10T09:00Z} ^p"), fin + 86_400, NOW)).toBe(fin + 86_400);
+      expect(depthTime(item("- [/] Port {started: 2026-10-10T09:00Z, finished: 2026-10-10T15:00Z} ^p"), fin + 86_400, NOW)).toBe(fin + 86_400);
+      // A finish before the start (W017) is no run.
+      expect(depthTime(item("- [x] Port {started: 2026-10-11T09:00Z, finished: 2026-10-10T15:00Z} ^p"), fin + 86_400, NOW)).toBe(fin + 86_400);
     });
   });
 
