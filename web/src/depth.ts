@@ -599,6 +599,9 @@ export function axisTicks(focus: Focus, count: number, range?: { from: number; t
   const [step, unit] = STEPS.reduce((best, s) => (Math.abs(n(s[0]) - target) < Math.abs(n(best[0]) - target) ? s : best));
   const oldest = range?.from ?? focus.to - focus.span, newest = range?.to ?? focus.to;
   const out: Tick[] = [];
+  // A range that is not a stretch of time (NaN, or ±Infinity) has no ticks: stepping through it
+  // would run to MAX_TICKS on times no calendar can name.
+  if (!Number.isFinite(oldest) || !Number.isFinite(newest)) return out;
   const add = (time: number, label: string, major: boolean) => {
     if (time > newest || time < oldest) return;
     out.push({ time, u: linearU(time, focus), label, major });
@@ -1107,6 +1110,9 @@ const TICK_CH = 6.8, TICK_SPACE = 6, TICK_LINE = 14;
  */
 export function rulerTicks(scene: DepthScene, zoom: number): RulerTick[] {
   const { view, pose, extent } = scene;
+  // The flat pose a move into 3D starts from has no time axis (length 0): nothing to measure, and
+  // times along it would be t / 0 (a bar's least width still gives the extent a size).
+  if (!(view.length > 0)) return [];
   const a = projectPoint(view, { t: 0, d: pose.ruler, h: pose.floorH });
   const b = projectPoint(view, { t: view.length, d: pose.ruler, h: pose.floorH });
   const px = Math.hypot(b.x - a.x, b.y - a.y) * zoom;

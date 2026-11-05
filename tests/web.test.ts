@@ -838,6 +838,23 @@ rhumb: 0.1
         expect(depthScene(boxes, { ...p, focus: win }, () => NOW - DAY, () => r, () => false, NOW + 1e4 * YEAR).now).toBeUndefined();
       });
 
+      it("give the flat pose a move into 3D starts from no ticks, rather than ticks without labels", () => {
+        // Its time axis has length 0, while a timer bar's least width still gives the extent a size,
+        // so times along it were ±t/0: four hundred ticks with no label, and the floor threw.
+        const win = { to: NOW + 6 * HOUR, span: 2 * DAY };
+        const r = { kind: "running" as const, from: NOW - HOUR, to: NOW, plan: { from: NOW - HOUR, to: NOW - HOUR + 8 * DAY }, state: "ok" as const, label: "1h/8d", detail: "" };
+        const p = targetPose(boxes, { x: -100, y: -100, width: 600, height: 300 }, () => NOW - DAY, () => r, () => false, 1)!;
+        const flat = depthScene(boxes, flatPose({ ...p, focus: win }), () => NOW - DAY, () => r, () => false, NOW);
+        expect(flat.view.length).toBe(0);
+        expect(flat.extent[1] - flat.extent[0]).toBeGreaterThan(0);
+        expect(rulerTicks(flat, 0.16)).toEqual([]);
+        // And on the way in, once the axis has a length, every tick is named.
+        const mid = depthScene(boxes, blendPose(flatPose({ ...p, focus: win }), { ...p, focus: win }, 0.01), () => NOW - DAY, () => r, () => false, NOW);
+        expect(rulerTicks(mid, 0.16).every((t) => typeof t.label === "string")).toBe(true);
+        expect(axisTicks(win, 10, { from: -Infinity, to: Infinity })).toEqual([]);
+        expect(axisTicks(win, 10, { from: NaN, to: NaN })).toEqual([]);
+      });
+
       it("may run off the frame without moving the framing", () => {
         const frame = { x: -100, y: -100, width: 600, height: 300 };
         const short = { kind: "actual" as const, from: NOW - 2 * DAY, to: NOW - DAY, state: null, label: "1d", detail: "" };
