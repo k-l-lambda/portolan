@@ -137,6 +137,31 @@ links:
     - Why: 余 1 与余 3 的素数一直赛跑；GRH 对 L(s, χ₋₄) 说两队差距大约不超过平方根。
     - [博客：两队素数](blog:grh.md#L1272)
 
+- [/] 奇观：什么才算真正的奇观 ^spectacle
+  - Why: 证明确认之后，它究竟带来了哪些洞察；这一节是结论与期待校准，不是又一条依赖链。
+  - [x] 两种证明 {started: 1969-01-01} ^spectacle-two-proofs
+    - Why: 有限域上有两种证法——Stepanov–Bombieri 数清了点，Grothendieck–Deligne（1974）解释了为什么。
+    - [博客：两种证明](blog:grh.md#L1359)
+  - [/] 证明本身教了什么 {started: 2026-01-01} ^spectacle-lessons
+    - Why: 切比雪夫的老桥换成一个更好的整数；floor 吃掉了误差的信息；三条愿望把对象逼成格之间的线性映射；w 是 p-adic 与素数计数之间的翻译器。
+    - 不是循环论证：辅助素数远大于 x，零密度只管 Re(s)=1 附近。
+    - [博客：证明本身教了什么](blog:grh.md#L1320)
+  - [/] 三个方向 ^spectacle-directions
+    - Why: 谱解释、统一理由、补全字典——按人读版收窄后的期待。
+    - [博客：三个方向](blog:grh.md#L1377)
+    - [/] 谱解释 {started: 1914-01-01} ^spectacle-spectral
+      - Why: Hilbert–Pólya 猜想零点是一个自伴算子的特征值；就这份证明而言迹象为零，期待要收窄。
+      - [博客：谱的解释](blog:grh.md#L1379)
+    - [/] 统一的理由 {started: 1967-01-01} ^spectacle-unify
+      - Why: 同一构造换到更大的域，覆盖所有 Dirichlet L 函数；但止步于 Q 上的阿贝尔特征。
+      - [博客：统一的理由](blog:grh.md#L1389)
+    - [/] 补全字典 {started: 1949-01-01} ^spectacle-dictionary
+      - Why: Frobenius 以嵌入置换的形式出现在整数一侧，上同调只作误差项的界；F_1 与非交换几何缺席。
+      - [博客：补全字典](blog:grh.md#L1396)
+  - [/] 真正的奇观 {started: 2026-01-01} ^spectacle-real
+    - Why: 期待被推远；另一种奇观是核验本身——164 页人读版逐节标注、公开两处与声明不符。
+    - [博客：真正的奇观](blog:grh.md#L1415)
+
 %% 证明远景
 goal-function-field needs goal-zeta: 先知道要控制什么
 goal-multiplicity needs goal-function-field
@@ -203,3 +228,13 @@ theta-checks relates auto-langlands: 提升的大小和 L 函数值有关
 payoff-race needs auto-zeros, auto-lfunction
 payoff-race relates goal-example: 回到出发的那个圆
 goal-example relates arith-lattice: 跑例的两面
+
+%% 奇观
+spectacle needs payoff
+spectacle-two-proofs relates goal-multiplicity: Stepanov 方法就是“反复消失”
+spectacle-lessons relates goal-route: 讲的是新路线自己的方法
+spectacle-lessons relates auto-zeros: 误差的平方根尺度
+spectacle-spectral relates auto-zeros: 零点若为某算子的特征值
+spectacle-unify relates auto-langlands: 同一件事的多种说法
+spectacle-dictionary relates goal-function-field: 函数域那一侧的字典
+spectacle-real relates spectacle-lessons
