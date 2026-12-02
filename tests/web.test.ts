@@ -627,10 +627,19 @@ describe("the 3D time-depth view", () => {
 
     it("keeps its own time without both ends, or while the work is doing", () => {
       expect(depthTime(item("- [x] Port {finished: 2026-10-10T15:00Z} ^p"), fin + 86_400, NOW)).toBe(fin + 86_400);
-      expect(depthTime(item("- [x] Port {started: 2026-10-10T09:00Z} ^p"), fin + 86_400, NOW)).toBe(fin + 86_400);
+      expect(depthTime(item("- [x] Port {started: 2026-10-10T09:00Z, estimate: 1d} ^p"), fin + 86_400, NOW)).toBe(fin + 86_400);
       expect(depthTime(item("- [/] Port {started: 2026-10-10T09:00Z, finished: 2026-10-10T15:00Z} ^p"), fin + 86_400, NOW)).toBe(fin + 86_400);
       // A finish before the start (W017) is no run.
       expect(depthTime(item("- [x] Port {started: 2026-10-11T09:00Z, finished: 2026-10-10T15:00Z} ^p"), fin + 86_400, NOW)).toBe(fin + 86_400);
+    });
+
+    it("stands at its start when it has only a start", () => {
+      const start = Date.UTC(2026, 9, 10, 9) / 1000;
+      expect(depthTime(item("- [x] Port {started: 2026-10-10T09:00Z} ^p"), fin + 86_400, NOW)).toBe(start);
+      expect(depthTime(item("- [/] Port {started: 2026-10-10T09:00Z} ^p"), fin + 86_400, NOW)).toBe(start);
+      // A date-only start (as in docs/demo/grh-explain.rhumb), even without a line time of its own.
+      const zeta = item("- [x] Riemann {started: 1859-01-01} ^p");
+      expect(depthTime(zeta, undefined, NOW)).toBe(timingOf(zeta, NOW)!.started);
     });
   });
 
@@ -714,8 +723,10 @@ describe("the 3D time-depth view", () => {
       expect(r.state).toBe("over");
       expect(r.label).toBe("6d12h/5d");
       expect(r.detail).toBe("6d12h of 5d estimated (130%, 1d12h over)");
-      // Without an estimate it is the run alone; without a start, the estimate alone.
-      const bare = ribbonFor(timingOf(node({ started: "2026-10-16T09:00" }, "doing"), NOW), "doing", NOW, NOW)!;
+      // With only a start (no estimate, no finish) there is no bar: the panel stands at the start.
+      expect(ribbonFor(timingOf(node({ started: "2026-10-16T09:00" }, "doing"), NOW), "doing", NOW, NOW)).toBeNull();
+      // Without an estimate but with a stale finish it is still the run alone.
+      const bare = ribbonFor(timingOf(node({ started: "2026-10-16T09:00", finished: "2026-10-16T10:00" }, "doing"), NOW), "doing", NOW, NOW)!;
       expect(bare.plan).toBeUndefined();
       expect(bare.label).toBe("3h");
       const unstarted = ribbonFor(timingOf(node({ estimate: "5d" }, "doing"), NOW), "doing", NOW - DAY, NOW)!;

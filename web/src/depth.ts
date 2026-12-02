@@ -501,6 +501,7 @@ export function ribbonLabel(r: Ribbon): string {
  * The timer bar for a node, by what it is:
  *   - done (or any closed run): its real start to its real finish, solid — what it really took.
  *     A done node without both times draws nothing: its timing is not a measurement.
+ *   - only a start (no finish, no estimate): nothing; the panel stands at the start instead.
  *   - doing: a progress bar. The solid run goes from its start to now, over a track of the planned
  *     stretch (start to start plus the estimate); past the end of the track the run is overtime.
  *     Without an estimate it is the run alone; without a start, the estimate alone.
@@ -511,6 +512,9 @@ export function ribbonLabel(r: Ribbon): string {
 export function ribbonFor(timing: Timing | null, status: string | null, own: number, now: number): Ribbon | null {
   if (!timing) return null;
   const { estimate, started } = timing;
+  // Only a start, with no finish and no estimate, is a record of when the work began, not a run
+  // to draw: the panel stands at that start instead (depthTime).
+  if (startOnly(timing)) return null;
   if (status === "doing" && started !== null) {
     const elapsed = timing.elapsed ?? Math.max(0, now - started);
     if (estimate === null) {
@@ -562,14 +566,22 @@ export function innerRun(node: Pick<RhumbNode, "children">, now: number): { from
  * it does have is kept, and only the missing end is read from inside. Folded only: an unfolded
  * group's children are drawn with their own bars, and a bar for the group would repeat them.
  */
+/** Timing that is only a start: no finish written and no estimate. */
+function startOnly(t: Timing | null): boolean {
+  return t !== null && t.started !== null && t.finished === null && t.estimate === null;
+}
+
 /**
  * The moment an item's panel stands at: its own time (when its line last changed), but for work
  * with a start and a finish no later than the finish, so a note or a star added after the work was
  * done does not carry it past its end. A doing item's `finished` is ignored, as everywhere (I005).
+ * An item with only a start (no finish, no estimate) stands at that start: it has no bar, and the
+ * start is the one moment it names (e.g. the year a concept was proposed).
  */
 export function depthTime(node: Pick<RhumbNode, "attrs" | "status">, own: number | undefined, now: number): number | undefined {
-  if (own === undefined) return undefined;
   const t = timingOf(node, now);
+  if (startOnly(t)) return t!.started!;
+  if (own === undefined) return undefined;
   return t?.closed ? Math.min(own, t.finished!) : own;
 }
 
