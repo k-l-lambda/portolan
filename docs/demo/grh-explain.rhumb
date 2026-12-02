@@ -2,137 +2,138 @@
 rhumb: 0.1
 title: 尝试理解黎曼猜想的证明 · 概念依赖图
 links:
-  blog: https://raw.githubusercontent.com/k-l-lambda/k-l-lambda.github.io/refs/heads/develop/source/_posts/
+  blog: https://raw.githubusercontent.com/k-l-lambda/k-l-lambda.github.io/refs/heads/develop/source/_posts/{path}
   post: https://k-l-lambda.github.io/2026/11/28/grh/{path}
 ---
 
 %% 视频要解释的概念，以及“理解 A 之前必须先理解 B”的依赖（对应 outline.md v4）。
 %% 全片跟着一个跑例走：圆上的整数点 x² + y² = n，也就是 arith-lattice；每个概念都在跑例卡住时登场。
 %% needs 表示理解顺序上的硬依赖；relates 带标签表示例子、伏笔或较弱的联系。
-%% 状态表示旁白是否已把该概念讲清并接上前后文：[x] 已讲清，[/] 正在讲，[ ] 未讲。
+%% 状态表示该领域/概念的研究成熟度：[x] 已透彻研究、成为教科书内容；[/] 仍有开放问题在研究中；[ ] 片子里还没讲到。
+%% started 是概念被提出的年份（取该年 1 月 1 日），只作时间记录，不对应本项目的工作量。
 %% 锚点指向已发布博客 source/_posts/grh.md 的小节行号（blog:…#L…），而非旁白稿；节点里的链接用来定位原文小节，不再指向不存在的 narration.md。
 %% 原始 Markdown 见 blog:grh.md（raw.githubusercontent 不解析 Markdown 锚点，定位靠阅读器）；同一篇的 HTML 版本见“证明远景”下的可读页面链接。
 
-- [ ] 证明远景 {kind: milestone} ^goal
+- [/] 证明远景 {kind: milestone} ^goal
   - Why: 开场先展示终点，再倒着列出依赖，最后引出跑例。
   - [博客：远景](blog:grh.md#L60)
   - [可读页面](post:#一个画面)
-  - [ ] ζ 函数与临界线 ^goal-zeta
+  - [x] ζ 函数与临界线 {started: 1859-01-01} ^goal-zeta
     - Why: 假定观众已了解黎曼猜想；只回忆高斯曲线被零点修正波逐步拉向素数阶梯的画面，零点在线上则误差约为平方根。
     - [博客：一个画面](blog:grh.md#L62)
-  - [ ] 函数域的启发 ^goal-function-field
+  - [x] 函数域的启发 {started: 1948-01-01} ^goal-function-field
     - Why: 有限域这个缩小的平行世界里，同样的问题已经解决，说明这条路走得通。
     - [博客：平行世界](blog:grh.md#L131)
-  - [ ] 重数计数论证 ^goal-multiplicity
+  - [x] 重数计数论证 {started: 1969-01-01} ^goal-multiplicity
     - Why: 辅助多项式在每个点上反复消失，能容纳的零点有限，点数被卡住；具体构造和平方根的来历在片中略过。
-  - [ ] 桥的路线 ^goal-route
+  - [/] 桥的路线 {started: 2026-01-01} ^goal-route
     - Why: 预告自守形式、θ 提升中继链和检测仪表，让观众带着问题往下看。
     - [博客：整数世界造不出这种多项式](blog:grh.md#L278)
   - [ ] 跑例：圆上的整数点 ^goal-example
     - Why: 依赖链太长，抽象地爬会迷路；用一个能手算、又会经过每一站的例子串起全片。
     - 这个例子在图里就是 arith-lattice：同一问题的两面，前者是“为什么选它”，后者是“数什么”。
 
-- [ ] 基础语言 ^base
+- [x] 基础语言 ^base
   - Why: 后面的对称动作、基本域和两组作用，都要先会“数轨道”和“粘边”。
-  - [ ] 对称群与轨道（代数） {star: true} ^base-algebra
+  - [x] 对称群与轨道（代数） {star: true, started: 1832-01-01} ^base-algebra
     - Why: 5 的 8 个格点是同一个点被转 90 度和翻面搬出来的；数点就是数轨道。
     - 后用：S4 的平移与翻折组成群；S7 的四个旋转点相互抵消。
     - [博客：八个点](blog:grh.md#L309)
-  - [ ] 粘合与周期（拓扑） {star: true} ^base-topology
+  - [x] 粘合与周期（拓扑） {star: true, started: 1895-01-01} ^base-topology
     - Why: 方格纸对边粘成甜甜圈，重复结构变成没有边的整体。
     - 后用：S4 把基本域的边按对称动作粘起来。
 
-- [ ] 分析工具 ^analysis
+- [x] 分析工具 ^analysis
   - Why: 数不准圆内的格点，需要误差分析；算误差，需要 Fourier。
-  - [ ] 平滑与误差（实分析） ^analysis-smoothing
+  - [x] 平滑与误差（实分析） {started: 1920-01-01} ^analysis-smoothing
     - Why: 圆内格点约等于面积，误差全在边缘；平滑边缘并为代价记账。
     - 例子：像素屏上画圆的锯齿与抗锯齿。
     - [博客：先把边缘磨平](blog:grh.md#L402)
-  - [ ] 大小与相位（复分析） ^analysis-complex
+  - [x] 大小与相位（复分析） {started: 1825-01-01} ^analysis-complex
     - Why: 一个复变量同时管相位和衰减，才能把格点计数打包成函数。
-  - [ ] Poisson 求和（Fourier） {star: true} ^analysis-fourier
+  - [x] Poisson 求和（Fourier） {star: true, started: 1823-01-01} ^analysis-fourier
     - Why: 格点上的求和等于频率格点上的求和；圆的误差因此写成一串振荡波。
     - 例子：等间隔采样使频谱周期重复。
     - [博客：Poisson 求和](blog:grh.md#L419)
-  - [ ] 高斯权重与 θ {star: true} ^analysis-theta
+  - [x] 高斯权重与 θ {star: true, started: 1829-01-01} ^analysis-theta
     - Why: 给格点套最平滑的高斯权重再相加，就得到 θ；θ² 的系数就是圆上的点数。
     - [博客：换成高斯权重](blog:grh.md#L459)
 
-- [ ] 算术舞台 ^arith
+- [x] 算术舞台 ^arith
   - Why: θ 函数藏着意外的对称 τ → −1/τ；要描述它，需要双曲几何和整数矩阵。
-  - [ ] 格点与平方和（初等数论） ^arith-lattice
+  - [x] 格点与平方和（初等数论） {started: 1640-01-01} ^arith-lattice
     - Why: 跑例本身；既是数点问题，也是整数方程。
     - [博客：高斯圆问题](blog:grh.md#L367)
-  - [ ] 上半平面与双曲距离 ^arith-hyperbolic
+  - [x] 上半平面与双曲距离 {started: 1882-01-01} ^arith-hyperbolic
     - Why: 平移与翻折反复组合，在上半平面铺出瓦片；保持的是双曲距离。
     - [博客：整数矩阵与双曲瓦片](blog:grh.md#L607)
-  - [ ] 整数矩阵与奇偶 ^arith-congruence
+  - [x] 整数矩阵与奇偶 {started: 1890-01-01} ^arith-congruence
     - Why: 这些动作写成行列式为 1 的整数矩阵；θ 守不守规则，要看矩阵元素的奇偶。
     - [博客：同余进场](blog:grh.md#L635)
-  - [ ] 基本域 ^arith-fundamental
+  - [x] 基本域 {started: 1882-01-01} ^arith-fundamental
     - Why: 一块瓦片加上铺法就是全部信息，把边粘起来；自守形式住在这里。
     - 例子：CAD 的重复单元、晶体原胞。
 
-- [ ] 表示论 ^rep
+- [x] 表示论 ^rep
   - Why: 几何说明了对称长什么样，却没说明为什么偏偏是 −1/τ；答案在函数怎样跟着变换走。
-  - [ ] 高斯脉冲族 ^rep-gaussian
+  - [x] 高斯脉冲族 {started: 1809-01-01} ^rep-gaussian
     - Why: θ 的每一项是一个高斯脉冲，τ 给脉冲编号；脉冲要衰减，τ 只能在上半平面。
     - 例子：雷达和通信里的高斯脉冲成形。
     - [博客：三个按钮](blog:grh.md#L679)
-  - [ ] Weil 表示 {star: true} ^rep-weil
+  - [x] Weil 表示 {star: true, started: 1964-01-01} ^rep-weil
     - Why: chirp 让 τ 平移，拉伸让 τ 缩放，Fourier 让 τ 变成 −1/τ；信号操作变成上半平面上的移动。
     - 例子：分数阶 Fourier 变换是它在旋转方向上的一部分。
     - Fourier 只是一个按钮，不是整套规则。
-  - [ ] 两组互不干扰的作用 {star: true} ^rep-dual-pair
+  - [x] 两组互不干扰的作用 {star: true, started: 1979-01-01} ^rep-dual-pair
     - Why: 转动平面不改距离，所以和 Weil 表示的按钮互不干扰；这是 θ 核的出发点。
     - [博客：第二组作用：转动](blog:grh.md#L782)
 
-- [ ] 自守形式 ^auto
+- [/] 自守形式 ^auto
   - Why: 对称来自普遍规则，就一定还有别的函数守同样的规则；它们背后站着 L 函数。
-  - [ ] 自守性 {star: true} ^auto-form
+  - [x] 自守性 {star: true, started: 1882-01-01} ^auto-form
     - Why: 在上半平面那组动作下按固定规则变化、增长受控；θ² 是一个模形式。
     - [博客：自守形式](blog:grh.md#L833)
-  - [ ] Hecke 指纹 ^auto-hecke
+  - [x] Hecke 指纹 {started: 1936-01-01} ^auto-hecke
     - Why: θ² 的系数可乘；素数 p 处的值，余 1 为 2，余 3 为 0，像一枚算术指纹。
     - [博客：算术指纹](blog:grh.md#L846)
-  - [ ] 打包成 L 函数 {star: true} ^auto-lfunction
+  - [x] 打包成 L 函数 {star: true, started: 1837-01-01} ^auto-lfunction
     - Why: 同样的系数改用 n 的负 s 次方打包，得到 ζ(s) 乘 L(s, χ₋₄)；从数点走到黎曼猜想门口。
     - [博客：打包成 L 函数](blog:grh.md#L889)
-  - [ ] 函数方程 {star: true} ^auto-functional
+  - [x] 函数方程 {star: true, started: 1859-01-01} ^auto-functional
     - Why: τ → −1/τ 的对称变成 s ↔ 1−s 的镜像；临界线就是这面镜子。
     - [博客：Mellin 变换](blog:grh.md#L924)
-  - [ ] 误差与零点 {star: true} ^auto-zeros
+  - [x] 误差与零点 {star: true, started: 1859-01-01} ^auto-zeros
     - Why: 镜像只保证零点成对；每个零点贡献一个波，离镜面越远长得越快，所以误差不超过平方根就等于零点不离开镜面。
     - [博客：问题化归](blog:grh.md#L978)
-  - [?] 朗兰兹远景 ^auto-langlands
+  - [/] 朗兰兹远景 {started: 1967-01-01} ^auto-langlands
     - Why: 足够好的 L 函数背后似乎都站着自守形式；这是纲领与猜想，不是全部已证。
     - [博客：朗兰兹的远景](blog:grh.md#L987)
 
-- [!] θ 提升 ^theta
+- [/] θ 提升 ^theta
   - Why: 自守世界不止一个；把一边的信息送到另一边，是全片的汇合点，也是证明最需要核验的地方。
-  - blocked_by: 中继链与检测仪表待核验，这一组也随之搁置。
-  - [ ] θ 核 {star: true} ^theta-kernel
+  - 这一组是开放问题的集中地：一次提升已经完全研究清楚，链与仪表仍在核验。
+  - [x] θ 核 {star: true, started: 1964-01-01} ^theta-kernel
     - Why: 同时听懂两组作用规则的对象，是提升能够发生的前提。
     - [博客：θ 核](blog:grh.md#L1035)
-  - [ ] 一次提升 {star: true} ^theta-lift
+  - [x] 一次提升 {star: true, started: 1964-01-01} ^theta-lift
     - Why: 按方向给格点加权 (x+iy)^k 再打包，得到新的模形式；最小的 θ 提升。
     - 例子：天线阵按方向加相位权重形成波束。
     - [博客：手算一次提升](blog:grh.md#L1041)
-  - [ ] 提升可能为零 ^theta-vanish
+  - [/] 提升可能为零 {started: 1979-01-01} ^theta-vanish
     - Why: k 不是 4 的倍数时，四个旋转点的相位互相抵消；提升不是无损传送。
-  - [!] 中继链 {star: true, kind: question} ^theta-chain
+  - [/] 中继链 {star: true, kind: question, started: 2026-01-01} ^theta-chain
     - Why: 每站的整除指数按阶数线性增长（只有奇次幂），合成时指数相加；链长由误差预算定下来，在 m≈√X 处 x/m 与 √m 平衡，都等于 √X。
-    - blocked_by: 主不等式 M 的人类可读证明；人读版（Rubinstein 2026）已核对逻辑链，M 本身仍在 1700 万行 Lean 里。
+    - 开放问题：主不等式 M 尚无人类可读的证明；人读版（Rubinstein 2026）只核对了逻辑链，M 本身仍在 1700 万行 Lean 里。
     - [博客：中继链](blog:grh.md#L1129)
-  - [!] 检测仪表 {star: true, kind: question} ^theta-checks
+  - [/] 检测仪表 {star: true, kind: question, started: 2026-01-01} ^theta-checks
     - Why: 人读版把仪表整理成三组——除性、范数、分母与秩；范数里的周期来自 Chowla–Selberg，分母由 Galois 上同调度量。
     - 提升的大小与 L 函数值有关（Rallis 内积公式）。
-    - blocked_by: 中继链尚未讲完；仪表是每站的读数，要等链的定义落定。
+    - 开放问题：三组读数如何拼成 M，人读版仍在逐节拆解；Galois 上同调那一支尚未独立审计。
     - [博客：三组仪表](blog:grh.md#L1225)
 
-- [ ] 回到圆上 {kind: milestone} ^payoff
+- [x] 回到圆上 {kind: milestone} ^payoff
   - Why: 收束全片：从 8 个点出发，正好走到 GRH 的一个具体面孔。
-  - [ ] 素数的两队赛跑 ^payoff-race
+  - [x] 素数的两队赛跑 {started: 1853-01-01} ^payoff-race
     - Why: 余 1 与余 3 的素数一直赛跑；GRH 对 L(s, χ₋₄) 说两队差距大约不超过平方根。
     - [博客：两队素数](blog:grh.md#L1272)
 
@@ -194,7 +195,8 @@ theta-chain needs theta-lift
 theta-chain needs auto-zeros: 先知道“误差压到平方根”这个目标
 theta-chain relates goal-multiplicity: 每站积累一层重数
 theta-chain relates auto-zeros: 目标是把误差压到平方根
-theta-checks needs theta-chain
+theta-checks needs theta-lift
+theta-checks relates theta-chain: 每站的读数都在这条链上取
 theta-checks relates auto-langlands: 提升的大小和 L 函数值有关
 
 %% 回到圆上
